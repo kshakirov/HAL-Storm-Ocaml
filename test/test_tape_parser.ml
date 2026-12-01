@@ -1,4 +1,5 @@
 open Printf
+open Hal_storm_lib.Markov_parser
 
 
 type atom_role = Key | Value [@@deriving show]
@@ -74,6 +75,8 @@ let json_empty = {|{}|}
 let json_obj_multi = {|{"a":2,"b":3}|}
 let json_array_multi = {|[1,2]|}
 let json_array_nested_array = {|[[1,2]]|}
+let rules = [(Cstruct.of_string {|\"|}, Cstruct.of_string "AA"); (Cstruct.of_string {|\\|}, Cstruct.of_string "BB"); (Cstruct.of_string {|"|}, Cstruct.of_string {|"|})] 
+let rules_reversed = [(Cstruct.of_string "AA" , Cstruct.of_string {|\"|}); (Cstruct.of_string "BB", Cstruct.of_string {|\\|} )] 
 
 
 
@@ -179,6 +182,18 @@ let rec parse_object (seq: Cstruct.t) (p_state: parse_contex) =
     Printf.printf  "O 91  %d %d \n"  o (Dynarray.length p_state.tape );
     (Wip,  {position=p_state.position; stack = ObjectFrame{open_index=open_index;state=ReadingCommaOrClose }:: rest; tape =p_state.tape},seq)
 
+  | 34, ObjectFrame{open_index;state=ExpectingValue}::rest ->
+    Printf.printf  "O 34  %d %d \n"  o (Dynarray.length p_state.tape );
+    let (r, str, r_buf) = markov_parse seq rules 0 in
+    (
+      match r with
+      |true ->
+        Dynarray.add_last  p_state.tape {source_offset=p_state.position;length=p_state.position + thd str;link=None;tag=Atom Value};
+        parse_object (Cstruct.sub seq 1 (thd str)) {position=p_state.position;stack=ObjectFrame{open_index=open_index;state =ReadingCommaOrClose} :: rest;tape=p_state.tape}
+      |_-> (NeedsMoreData,  p_state, seq)
+    )
+
+  
   | (0x20 | 0x09 | 0x0A | 0x0D) , ObjectFrame{open_index;state=(ExpectingValue | ReadingQuote | ReadingColon |ReadingKeyOrClose)}::rest ->
     parse_object (Cstruct.sub seq 1 (Cstruct.length seq -1  )) {position=p_state.position + 1;stack=p_state.stack;tape=p_state.tape}
 
