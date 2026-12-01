@@ -183,13 +183,14 @@ let rec parse_object (seq: Cstruct.t) (p_state: parse_contex) =
     (Wip,  {position=p_state.position; stack = ObjectFrame{open_index=open_index;state=ReadingCommaOrClose }:: rest; tape =p_state.tape},seq)
 
   | 34, ObjectFrame{open_index;state=ExpectingValue}::rest ->
-    Printf.printf  "O 34  %d %d \n"  o (Dynarray.length p_state.tape );
-    let (r, str, r_buf) = markov_parse seq rules 0 in
+    Printf.printf  "O 34  %d %d \n"  o (Dynarray.length p_state.tape ); 
+    let (r, str, r_buf) = markov_parse (Cstruct.sub seq 1 (Cstruct.length seq -1  )) rules 0 in
     (
       match r with
       |true ->
-        Dynarray.add_last  p_state.tape {source_offset=p_state.position;length=p_state.position + thd str;link=None;tag=Atom Value};
-        parse_object (Cstruct.sub seq 1 (thd str)) {position=p_state.position;stack=ObjectFrame{open_index=open_index;state =ReadingCommaOrClose} :: rest;tape=p_state.tape}
+        Dynarray.add_last  p_state.tape {source_offset=p_state.position;length=p_state.position +   thd str;link=None;tag=Atom Value};
+        Printf.printf  "MMMMMMMMM %d  %d \n"  p_state.position  (thd str) ; 
+        parse_object (Cstruct.sub seq (2 + thd str)  (Cstruct.length seq -2  - thd str )) {position=p_state.position + 2 +   (thd str);stack=ObjectFrame{open_index=open_index;state =ReadingCommaOrClose} :: rest;tape=p_state.tape}
       |_-> (NeedsMoreData,  p_state, seq)
     )
 
@@ -201,7 +202,7 @@ let rec parse_object (seq: Cstruct.t) (p_state: parse_contex) =
     let new_frame = ObjectFrame{open_index;state=ReadingCommaOrClose } in
     let pos = p_state.position in 
     Dynarray.add_last p_state.tape {source_offset=pos;length=0;link=None;tag=Atom Value};   
-    parse_object (Cstruct.sub seq 1 (Cstruct.length seq -1  )) {position=pos + 1;stack=(new_frame::rest);tape=p_state.tape}
+    parse_object  (Cstruct.sub seq 1 (Cstruct.length seq -1  )) {position=pos + 1;stack=(new_frame::rest);tape=p_state.tape}
 
   | 44, ObjectFrame{open_index;state=ReadingCommaOrClose}::rest -> 
      let pos = p_state.position + 1 in
@@ -587,3 +588,25 @@ assert( Dynarray.get whitespace_state.tape 7 = {tag=CloseArray; source_offset=32
 assert( Dynarray.get whitespace_state.tape 8 = {tag=Atom Key; source_offset=38;length=3;link=None});
 assert( Dynarray.get whitespace_state.tape 9 = {tag=Atom Value; source_offset=44;length=1;link=None});
 assert( Dynarray.get whitespace_state.tape 10 = {tag=CloseObject; source_offset=45;length=1;link=Some 0});
+
+let json_object_string = {|{"a":"x,y}z"}|} in
+let (object_string_status, object_string_state) =    parse_tape (Cstruct.of_string json_object_string)  {
+    position = 0;
+    stack = [];
+    tape = Dynarray.create ();
+  }  Start
+in
+Printf.printf "\nTestging json object with quoted separators   %s\n" json_object_string;
+Printf.printf  "Last state position %d \n" object_string_state.position;
+Printf.printf "Last state is %s\n"  (show_parser_status object_string_status);
+Printf.printf "Tape length is %d \n" (Dynarray.length object_string_state.tape) ;
+
+
+assert(object_string_status =Wip);
+assert(object_string_state.position = 13);
+assert(List.length object_string_state.stack = 0);
+assert(Dynarray.length object_string_state.tape = 4);
+assert( Dynarray.get object_string_state.tape 0 = {tag=OpenObject; source_offset=0;length=13;link=Some 3});
+assert( Dynarray.get object_string_state.tape 1 = {tag=Atom Key; source_offset=1;length=3;link=None});
+assert( Dynarray.get object_string_state.tape 2 = {tag=Atom Value; source_offset=5;length=7;link=None});
+assert( Dynarray.get object_string_state.tape 3 = {tag=CloseObject; source_offset=12;length=1;link=Some 0});
