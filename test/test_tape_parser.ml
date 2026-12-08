@@ -114,7 +114,7 @@ let rec parse_array (seq: Cstruct.t) (p_state: parse_contex) =
         Dynarray.add_last  p_state.tape {source_offset=p_state.position;length=2 +   thd str;link=None;tag=Atom Value};
         Printf.printf  "ARRAY FRAME %d  %d \n"  p_state.position  (thd str) ;
         let (_, _, _) = markov_parse (Cstruct.sub seq 1 (1 + thd str)) rules_reversed 0 in 
-        parse_array (Cstruct.sub seq (2 + thd str)  (Cstruct.length seq -2  - thd str )) {position=p_state.position + 2 +   (thd str);stack=ArrayFrame{open_index=open_index;state =ReadingValue} :: rest;tape=p_state.tape}
+        parse_array (Cstruct.sub seq (2 + thd str)  (Cstruct.length seq -2  - thd str )) {position=p_state.position + 2 +   (thd str);stack=ArrayFrame{open_index=open_index;state =ReadingCommaOrClose} :: rest;tape=p_state.tape}
       |_-> (NeedsMoreData,  p_state, seq)
     )
 
@@ -126,6 +126,11 @@ let rec parse_array (seq: Cstruct.t) (p_state: parse_contex) =
        Dynarray.set p_state.tape (Dynarray.length p_state.tape - 1) {source_offset=last_elem.source_offset; length=p_state.position - last_elem.source_offset; link=None;tag=last_elem.tag}
      | _ -> ());
     parse_array (Cstruct.sub seq 1 (Cstruct.length seq - 1)) {position=p_state.position + 1;stack=(new_frame::rest); tape=p_state.tape}
+
+  | 44, ArrayFrame{open_index;state=(ReadingCommaOrClose )}::rest ->
+    let new_frame = ArrayFrame{open_index; state = ExpectingArrayValue} in
+    parse_array (Cstruct.sub seq 1 (Cstruct.length seq - 1)) {position=p_state.position + 1;stack=(new_frame::rest); tape=p_state.tape}
+
 
   |_, ArrayFrame{open_index;state=(ReadingValueOrClose | ExpectingArrayValue)}::rest ->
     let new_frame = ArrayFrame{open_index;state=ReadingValue } in
