@@ -2,21 +2,17 @@
 
 [Русский](Home-RU) · [Home](Home) · [Русская главная](Home-RU)
 
-HAL-Storm is an OCaml 5 research project exploring byte-stream recognizers and structural indexes without an object AST. HTTP, protobuf and JSON are experimental test beds. It is not yet a complete protocol implementation; zero-allocation execution has not been established.
+HAL-Storm is a universal computational and communication engine being developed in OCaml. Its primary engineering priority is high-performance binary RPC. HTTP, Protobuf, dynamic RPC, structural computation and composable automata are complementary directions. JSON is one input format, not the architectural center.
 
-## Architecture — what exists
+This is project positioning, not a claim that these capabilities are all implemented. Internal Structural Tape and a future schema-free dynamic wire format are separate design questions; Tape is a candidate foundation for a functional alternative to schema-first Protobuf, not an already defined wire protocol.
 
-- [Architecture](Architecture): current components and execution paths.
-- [Transport and HTTP](Transport-and-HTTP)
-- [JSON Structural Tape](JSON-Structural-Tape)
-- [Markov Rule Matcher](Markov-Rule-Matcher)
+The parser-infrastructure prototype checkpoint is closed with intentional technical debt, not certified for production. The active stage is [Structural Tape Engine & Dynamic Binary RPC](https://github.com/kshakirov/HAL-Storm-Ocaml/milestone/3).
 
-## Engineering Decisions — accepted decisions and history
+- [Architecture](Architecture): what the code does now.
+- [Engineering Decisions](Engineering-Decisions): ADR registry and history.
+- [Roadmap](Roadmap): tracks A/B/C and the first navigation experiment.
+- [Technical Debt Register](Technical-Debt): deferred work and return conditions.
+- [Milestone Transition Audit](Milestone-Transition): evidence, issue disposition and limitations.
+- [Research](Research): the independent research program.
 
-[Engineering Decisions](Engineering-Decisions) is the central ADR registry. Existing ADR identifiers and historical documents are preserved.
-
-## Research — unresolved questions
-
-[Research](Research) tracks positional rules, stream boundaries, allocation costs and future specialization.
-
-Current milestone: whitespace around JSON structure and a positional rule mechanism for atom boundaries. Documentation checked against source on 2026-11-24.
+Start with [issue #11](https://github.com/kshakirov/HAL-Storm-Ocaml/issues/11): navigate a.b.c over a supported Tape. Parser debt is not a blanket prerequisite. Audit date: 2026-12-08.

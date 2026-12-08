@@ -1,28 +1,34 @@
-# ⚡️ HAL-Storm (Hardware Abstraction Layer Storm) — OCaml Edition
+# HAL-Storm — OCaml
 
-Высокопроизводительный асинхронный HTTP/DRPC сервер на сокетах с нуля, спроектированный на нативном языке OCaml 5 без аллокаций в куче (Zero-Allocation Engine).
+[Русский](README.ru.md) · [Wiki](https://github.com/kshakirov/HAL-Storm-Ocaml/wiki) · [Roadmap](https://github.com/kshakirov/HAL-Storm-Ocaml/wiki/Roadmap)
 
-## 📌 Архикетурный Манифест движка
-* **Чистый Нативный Мономорфизм**: Мы ушли от ограничений .NET CLR, `IsByRefLike` и ошибок компилятора F# (`FS0412`). В OCaml 5 дженерики и структуры компилируются напрямую в высокооптимизированный машинный код процессора (x86_64 / ARM64) без промежуточного IL-кода.
-* **Эффекты вместо тяжелых Task**: Асинхронный транспорт строится на базе Effect Handlers (OCaml 5) и сетевого движка **Eio**. Под Linux это обеспечивает прямой доступ к `io_uring` без кучевых аллокаций, а на macOS — максимальную скорость на уровне кремния Apple Silicon.
-* **Математический детерминизм**: Обработка пакетов строится по принципу НАМ (Нормальных Алгоритмов Маркова) и побайтовых автоматов Вирта — жесткие правила подстановок и переходов, компилируемые в сверхбыстрые ассемблерные таблицы переходов (Jump Tables).
-* **Бэконианский прагматичный минимализм**: Никаких сторонних парсеров и перегонки байт в строки. Весь разбор потока идет по сырому окну памяти гребенкой по индексам (`Offset` + `Length`).
+HAL-Storm is a universal computational and communication engine being developed in OCaml. Its primary engineering priority is high-performance binary RPC. HTTP, Protobuf, dynamic RPC, structural computation and composable automata are complementary directions. JSON is one input format, not the architectural center.
 
-## 🗺️ Текущая дорожная карта
-* [x] Развертывание тулчейна OCaml 5 + Dune на macOS (Apple Silicon) и Linux.
-* [ ] **Операция «Гребенка»**: Реализация мономорфных побайтовых НАМ-парсеров.
-* [ ] **Транспортный каркас**: Асинхронный `Accept Loop` на волокнах (fibers) через Eio.
+This is project positioning, not a claim that these capabilities are all implemented. Internal Structural Tape and a future schema-free dynamic wire format are separate design questions; Tape is a candidate foundation for a functional alternative to schema-first Protobuf, not an already defined wire protocol.
 
----
-## 🏷️ Глобальный поисковый маркер сессий
-`#HAL_STORM_CORE_JIT_ENGINE_SESSION_2026#`
+## Current checkpoint
 
-## Documentation / Документация
+Parser Infrastructure & Structural Tape Prototype is closed with intentional technical debt. Existing code demonstrates an Eio/HTTP path, Protobuf field callbacks, positional Markov rewriting/restoration, and linked JSON Structural Tape with selected tests. It does not provide complete protocol implementations or proven zero-allocation execution.
 
-- [English Wiki](https://github.com/kshakirov/HAL-Storm-Ocaml/wiki)
-- [Русская Wiki](https://github.com/kshakirov/HAL-Storm-Ocaml/wiki/Home-RU)
-- [Wiki sources / Исходники Wiki](doc/wiki/README.md)
+## Next stage
 
-The Wiki distinguishes current architecture, engineering decisions and open research. Earlier performance claims in this README are project goals, not benchmark results.
+[Structural Tape Engine & Dynamic Binary RPC](https://github.com/kshakirov/HAL-Storm-Ocaml/milestone/3):
 
-Wiki разделяет актуальную архитектуру, инженерные решения и открытые исследования. Ранние заявления о производительности в этом README — цели проекта, а не результаты измерений.
+- Track A: Tape navigation, structural search/matching, JSONPath-like access, Mini-Refal and structural transformations.
+- Track B: investigate a dynamic binary format without a predefined schema; define internal representation versus wire separately.
+- Track C: static Protobuf RPC and dynamic RPC, dispatch/routing and transport integration.
+
+First experiment: [#11 — a.b.c navigation over Tape](https://github.com/kshakirov/HAL-Storm-Ocaml/issues/11). Deferred parser work is resumed only if a specific experiment needs it.
+
+## Evidence and documentation
+
+- [Current architecture](https://github.com/kshakirov/HAL-Storm-Ocaml/wiki/Architecture)
+- [Technical Debt Register](https://github.com/kshakirov/HAL-Storm-Ocaml/wiki/Technical-Debt)
+- [Transition audit](https://github.com/kshakirov/HAL-Storm-Ocaml/wiki/Milestone-Transition)
+- [Engineering Decisions](https://github.com/kshakirov/HAL-Storm-Ocaml/wiki/Engineering-Decisions)
+- [Independent Research](https://github.com/kshakirov/HAL-Storm-Ocaml/wiki/Research)
+- [Wiki sources](doc/wiki/README.md)
+
+With the configured OCaml 5 / opam environment: `dune build @all` and `dune runtest`. These passed on 2026-12-08; clean-host package reproducibility remains debt. The optional HTTP experiment is `dune exec ./bin/main.exe` on TCP 8081.
+
+Historical ADRs are preserved. [Earlier README](doc/history/README-before-transition-2026-12-08.md) is archived rather than used as current performance evidence.
