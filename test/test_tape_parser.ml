@@ -75,8 +75,8 @@ let json_empty = {|{}|}
 let json_obj_multi = {|{"a":2,"b":3}|}
 let json_array_multi = {|[1,2]|}
 let json_array_nested_array = {|[[1,2]]|}
-let rules = [(Cstruct.of_string {|\"|}, Cstruct.of_string "AA"); (Cstruct.of_string {|\\|}, Cstruct.of_string "BB"); (Cstruct.of_string {|"|}, Cstruct.of_string {|"|})] 
-let rules_reversed = [(Cstruct.of_string "AA" , Cstruct.of_string {|\"|}); (Cstruct.of_string "BB", Cstruct.of_string {|\\|} )] 
+let rules = [(Cstruct.of_string {|\"|}, Cstruct.of_string "\x01\x02"); (Cstruct.of_string {|\\|}, Cstruct.of_string "\x01\x01"); (Cstruct.of_string {|"|}, Cstruct.empty)] 
+let rules_reversed = [(Cstruct.of_string "\x01\x02" , Cstruct.of_string {|\"|}); (Cstruct.of_string "\x01\x01", Cstruct.of_string {|\\|} )] 
 
 
 
@@ -671,3 +671,48 @@ assert( Dynarray.get array_strings_state.tape 1 = {tag=Atom Value; source_offset
 assert( Dynarray.get array_strings_state.tape 2 = {tag=Atom Value; source_offset=12;length=7;link=None});
 assert( Dynarray.get array_strings_state.tape 3 = {tag=CloseArray; source_offset=22;length=1;link=Some 0});
 assert(Cstruct.to_string json_array_strings_cstruct = json_array_strings);
+
+let json_resume_string = {|{"a":"x\"y\\z"}|} in
+let json_resume_buffer = Cstruct.create (String.length json_resume_string) in
+let first_read_length = 11 in
+Cstruct.blit_from_string json_resume_string 0 json_resume_buffer 0 first_read_length;
+let (paused_status, paused_state) =    parse_tape (Cstruct.sub json_resume_buffer 0 first_read_length)  {
+    position = 0;
+    stack = [];
+    tape = Dynarray.create ();
+  }  Start
+in
+Printf.printf "\nTestging json string pause and resume   %s\n" json_resume_string;
+Printf.printf "Paused position %d \n" paused_state.position;
+Printf.printf "Paused status is %s\n" (show_parser_status paused_status);
+
+
+assert(paused_status =NeedsMoreData);
+assert(paused_state.position = 5);
+assert(paused_state.stack = [ObjectFrame{open_index=0;state=ExpectingValue}]);
+assert(Dynarray.length paused_state.tape = 2);
+assert( Dynarray.get paused_state.tape 0 = {tag=OpenObject; source_offset=0;length=0;link=None});
+assert( Dynarray.get paused_state.tape 1 = {tag=Atom Key; source_offset=1;length=3;link=None});
+assert(Cstruct.to_string (Cstruct.sub json_resume_buffer 0 first_read_length) = "{\"a\":\"x\x01\x02y\\");
+
+Cstruct.blit_from_string json_resume_string first_read_length json_resume_buffer first_read_length (String.length json_resume_string - first_read_length);
+let (resumed_status, resumed_state) =    parse_tape
+    (Cstruct.sub json_resume_buffer paused_state.position (String.length json_resume_string - paused_state.position))
+    paused_state paused_status
+in
+Printf.printf "Resumed position %d \n" resumed_state.position;
+Printf.printf "Resumed status is %s\n" (show_parser_status resumed_status);
+Printf.printf "Tape length is %d \n" (Dynarray.length resumed_state.tape);
+Printf.printf "Restored buffer is %s\n" (Cstruct.to_string json_resume_buffer);
+
+
+assert(resumed_status =Wip);
+assert(resumed_state.position = 15);
+assert(List.length resumed_state.stack = 0);
+assert(resumed_state.tape == paused_state.tape);
+assert(Dynarray.length resumed_state.tape = 4);
+assert( Dynarray.get resumed_state.tape 0 = {tag=OpenObject; source_offset=0;length=15;link=Some 3});
+assert( Dynarray.get resumed_state.tape 1 = {tag=Atom Key; source_offset=1;length=3;link=None});
+assert( Dynarray.get resumed_state.tape 2 = {tag=Atom Value; source_offset=5;length=9;link=None});
+assert( Dynarray.get resumed_state.tape 3 = {tag=CloseObject; source_offset=14;length=1;link=Some 0});
+assert(Cstruct.to_string json_resume_buffer = json_resume_string);

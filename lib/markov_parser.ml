@@ -47,12 +47,11 @@ let rec markov_step (buf: Cstruct.t) (rules : (Cstruct.t * Cstruct.t) list) (pos
                      ) rules in
   match found with
 
-  | Some(s1, s2) when Cstruct.length s1 = 1 ->
+  | Some(s1, s2) when Cstruct.length s2 = 0 ->
     Some((s1,s2,pos) )
-  |    Some(s1, s2) when Cstruct.length s1 > 1 ->
+  |    Some(s1, s2) ->
        replace_tmpl buf s2;
        markov_step buf rules pos
-  |Some _ -> None
   |None -> None
 
 
