@@ -136,11 +136,18 @@ let rec parse_array (seq: Cstruct.t) (p_state: parse_contex) =
     let new_frame = ArrayFrame{open_index;state=ReadingValue } in
     Dynarray.add_last p_state.tape {source_offset=p_state.position;length=0;link= None;tag=Atom Value};
     parse_array (Cstruct.sub seq 1 (Cstruct.length seq - 1)) {position=p_state.position + 1;stack=(new_frame::rest); tape=p_state.tape}
-      
-  | 93, ArrayFrame{open_index;state=ReadingValue}::rest ->
+
+
+  | 93, ArrayFrame{open_index;state=ReadingValue|ReadingCommaOrClose as state}::rest ->
     let value_array_elem =Dynarray.get_last p_state.tape in
     let open_array_elem = Dynarray.get  p_state.tape open_index in
-    Dynarray.set p_state.tape (Dynarray.length p_state.tape - 1) {source_offset=value_array_elem.source_offset;length=p_state.position  - value_array_elem.source_offset;link= None;tag=value_array_elem.tag};
+    let computed_length =
+      
+      match state with
+        |ReadingCommaOrClose -> value_array_elem.length
+        |  _-> p_state.position  - value_array_elem.source_offset
+       in 
+    Dynarray.set p_state.tape (Dynarray.length p_state.tape - 1) {source_offset=value_array_elem.source_offset;length=computed_length;link= None;tag=value_array_elem.tag};
     Dynarray.set  p_state.tape open_index {source_offset=open_array_elem.source_offset; length=p_state.position + 1 - open_array_elem.source_offset;link=Some (Dynarray.length p_state.tape);tag=open_array_elem.tag};
     Dynarray.add_last p_state.tape {source_offset=p_state.position;length=1;link= Some (open_index);tag=CloseArray};
 
