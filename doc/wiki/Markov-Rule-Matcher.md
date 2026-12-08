@@ -1,9 +1,9 @@
-# Positional Markov: current prototype
+# Positional Markov
 
 [Русский](Markov-Rule-Matcher-RU) · [ADR-0002](ADR-0002-Positional-Markov)
 
-`lib/markov_parser.ml` compares Cstruct bytes, tests rules at each position, applies equal-length replacements to shared memory and retries at the same position. On no match it advances the window and absolute position by one byte.
+Rules are Cstruct pairs. Positions are scanned left to right; rules at each position follow list order. Nonempty equal-length replacements mutate shared memory and retry the same position. An empty right side marks terminal recognition without deletion.
 
-The current terminal test is pattern length 1. A test asserts success and closing quote position 72 after rewriting escaped pairs. AA/BB replacements appear in output but their bytes are not yet asserted.
+Escaped pairs become `0x01 0x02` and `0x01 0x01`. Success reverses substitutions over the known range; pauses retain substitutions in the buffer. The caller owns it exclusively and guarantees no original raw marker bytes.
 
-ADR-0002 accepts empty replacement as the new terminal marker; code has not switched to it yet. Cross-window continuation, restoration, the Tape range contract and JSON integration remain unimplemented. Copying versus mutation/restoration is an open fork. Cstruct.sub representations are still created; zero allocation has not been established.
+Object and array string values are integrated. Tests cover Tape ranges, quoted separators, whitespace after array strings, preservation of AA/BB and resumption in the same buffer with a split backslash pair. A transport accumulator and limits/EOF/cancellation handling remain unimplemented. Rescanning and view allocations remain; zero overhead is not established.
