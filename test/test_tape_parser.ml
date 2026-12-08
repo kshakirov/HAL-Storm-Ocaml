@@ -646,3 +646,28 @@ assert( Dynarray.get object_string_state.tape 2 = {tag=Atom Value; source_offset
 assert( Dynarray.get object_string_state.tape 3 = {tag=CloseObject; source_offset=16;length=1;link=Some 0});
 
 assert(Cstruct.to_string json_object_cstruct = json_object_string);
+
+let json_array_strings = {|["a,\"b"  , "c]\\d"   ]|} in
+let json_array_strings_cstruct = Cstruct.of_string json_array_strings in
+let (array_strings_status, array_strings_state) =    parse_tape json_array_strings_cstruct  {
+    position = 0;
+    stack = [];
+    tape = Dynarray.create ();
+  }  Start
+in
+Printf.printf "\nTestging json array with quoted separators and whitespace   %s\n" json_array_strings;
+Printf.printf "Result is    %s\n" (Cstruct.to_string json_array_strings_cstruct);
+Printf.printf  "Last state position %d \n" array_strings_state.position;
+Printf.printf "Last state is %s\n"  (show_parser_status array_strings_status);
+Printf.printf "Tape length is %d \n" (Dynarray.length array_strings_state.tape) ;
+
+
+assert(array_strings_status =Wip);
+assert(array_strings_state.position = 23);
+assert(List.length array_strings_state.stack = 0);
+assert(Dynarray.length array_strings_state.tape = 4);
+assert( Dynarray.get array_strings_state.tape 0 = {tag=OpenArray; source_offset=0;length=23;link=Some 3});
+assert( Dynarray.get array_strings_state.tape 1 = {tag=Atom Value; source_offset=1;length=7;link=None});
+assert( Dynarray.get array_strings_state.tape 2 = {tag=Atom Value; source_offset=12;length=7;link=None});
+assert( Dynarray.get array_strings_state.tape 3 = {tag=CloseArray; source_offset=22;length=1;link=Some 0});
+assert(Cstruct.to_string json_array_strings_cstruct = json_array_strings);
