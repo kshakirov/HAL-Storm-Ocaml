@@ -23,3 +23,10 @@
  (preprocess (pps ppx_deriving.show))
  (modules test_tape_parser)
  (libraries eio eio_main hal_storm_lib)) ; подставь имя своей библиотеки с парсером
+
+(test
+ (name test_json_path)
+ (preprocess (pps ppx_deriving.show))
+ (modules test_json_path)
+ (libraries eio eio_main hal_storm_lib)) ; подставь имя своей библиотеки с парсером
+

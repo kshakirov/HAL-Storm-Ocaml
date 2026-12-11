@@ -17,3 +17,5 @@ Tests cover empty containers, simple atoms, multiple fields/elements, nested con
 Quoted values and reversible escape masking are implemented for selected object/array examples; array strings preserve their recorded length through trailing whitespace. A same-buffer object-string pause/resume test passes. Limitations: simple non-string atom lengths still include trailing whitespace; escaped keys, general window continuation and malformed-input behavior remain incomplete. Current success checkpoints return `Wip`; public completion semantics are not finalized. `Cstruct.sub`, context records and stack cells still incur potential allocation costs.
 
 [Current stage](Roadmap) · [Deferred parser work](Technical-Debt). Tape is an internal representation; its relationship to a dynamic wire format is undecided.
+
+Parser source: `lib/json_streaming_parser.ml`; tests: `test/test_tape_parser.ml`.
